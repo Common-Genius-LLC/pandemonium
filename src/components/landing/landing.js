@@ -31,10 +31,18 @@ import wordmarkMobile from '../../assets/landing/wordmark-mobile.svg';
 // of the two text blocks (outlined), at the size Figma exported them.
 //
 // Every measurement below is the Figma value in that frame's pixels, times
-// --u, which is one design pixel at the current width (100cqw / frame width).
-// At the design width the page is pixel for pixel the frame; between widths it
-// scales as a poster would. The painting fills whatever height is left between
-// the two bands, so the page always fills the window.
+// --u, one design pixel. At the design size the page is pixel for pixel the
+// frame. The page never scrolls: it is exactly the window, and the painting
+// takes whatever height the two bands leave.
+//
+// On desktop --u is the smaller of width / 1512 and height / 993, so a window
+// wider than the frame's shape (most desktop windows) scales the bands by its
+// height instead of letting them grow with the width and squeeze the painting
+// to a strip; the painting keeps the design's share of the height. The bands
+// still run edge to edge, with the headline held to the left and the buttons
+// and wordmark to the right, at their design margins. The small frames scale
+// by width only, because their wordmark is cropped by the frame's own edge
+// (PANDE / MONIUM) and a frame narrower than the window would show more of it.
 //
 // The Tablets frame draws no buttons. Without them a tablet visitor could not
 // sign in at all, so they sit top right in the header, where that layout has
@@ -48,21 +56,21 @@ export class PandemoniumLanding extends LitElement {
     /* A page, not the tool: its words are selectable, unlike the app's
        interface (global.css makes everything under <pandemonium-app> not). */
     :host{
-      position:fixed;inset:0;z-index:60;overflow-y:auto;overflow-x:hidden;
+      position:fixed;inset:0;z-index:60;overflow:hidden;
       background:var(--landing-bg);color:var(--landing-ink);font-family:var(--sans);
       -webkit-user-select:text;user-select:text;
-      container-type:inline-size;
+      container-type:size;
     }
     .page{
-      --w:1512;--u:calc(100cqw / var(--w));
-      position:relative;overflow:hidden;min-height:100%;
-      display:grid;grid-template-rows:auto minmax(calc(200 * var(--u)),1fr) auto;
+      --w:1512;--u:min(calc(100cqw / 1512), calc(100cqh / 993));
+      position:relative;overflow:hidden;height:100%;
+      display:grid;grid-template-rows:auto minmax(0,1fr) auto;
     }
     .layout{display:none}
 
     /* The painting is the frame's background, sized exactly as the design
        sizes it, and the two black bands sit over it. */
-    .art{position:absolute;left:0;top:calc(-12 * var(--u));bottom:0;width:calc(1512 * var(--u));z-index:0}
+    .art{position:absolute;left:0;right:0;top:calc(-12 * var(--u));bottom:0;z-index:0}
     .art img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
 
     header,footer{position:relative;z-index:1;background:var(--landing-bg);overflow:hidden}
@@ -87,14 +95,14 @@ export class PandemoniumLanding extends LitElement {
     .cta button:focus-visible{outline:2px solid var(--landing-ink);outline-offset:3px}
     .cta .login:focus-visible{outline-color:var(--landing-pink)}
 
-    /* ---------- Desktop, Figma 62:364 (1512 x 993) ---------- */
+    /* ---------- Desktop, Figma 62:84 (1512 x 993) ---------- */
     .desktop{display:contents}
     .desktop .headline{left:calc(18.441 * var(--u));top:calc(27.912 * var(--u));width:calc(1218.222 * var(--u));height:calc(103.645 * var(--u))}
-    .desktop .cta{left:calc(1166 * var(--u));top:calc(272.5 * var(--u));gap:calc(16 * var(--u))}
+    .desktop .cta{right:calc(44 * var(--u));top:calc(272.5 * var(--u));gap:calc(16 * var(--u))}
     .desktop .cta button{height:calc(47 * var(--u));border-radius:calc(37 * var(--u))}
     .desktop .cta .signup{width:calc(144 * var(--u))}
     .desktop .cta .login{width:calc(142 * var(--u))}
-    .desktop .wordmark{left:calc(408.003 * var(--u));top:calc(101.5 * var(--u));width:calc(1076.982 * var(--u));height:calc(83.455 * var(--u))}
+    .desktop .wordmark{right:calc(27.015 * var(--u));top:calc(101.5 * var(--u));width:calc(1076.982 * var(--u));height:calc(83.455 * var(--u))}
 
     /* ---------- Tablets, Figma 46:2 (712 x 993) ---------- */
     .tablet header{height:calc(391 * var(--u))}
@@ -128,15 +136,15 @@ export class PandemoniumLanding extends LitElement {
        on its side, a small laptop) takes the desktop frame, which is the
        shape it suits, rather than scaling a portrait poster off the bottom. */
     @media (max-width:1099.98px) and (max-aspect-ratio:1/1){
-      .page{--w:712}
+      .page{--w:712;--u:calc(100cqw / var(--w))}
       .desktop{display:none}
       .tablet{display:contents}
       /* The tablet frame shows the left 712 of the painting at its desktop
          size (Figma crops it to a 718.8 box, measured to the same picture). */
-      .art{top:calc(-11.5 * var(--u))}
+      .art{top:calc(-11.5 * var(--u));right:auto;width:calc(1512 * var(--u))}
     }
     @media (max-width:599.98px){
-      .page{--w:462}
+      .page{--w:462;--u:calc(100cqw / var(--w))}
       .desktop,.tablet{display:none}
       .mobile{display:contents}
       /* The mobile frame crops the painting by hand: drawn 1175.6 x 781.2 at
@@ -144,7 +152,7 @@ export class PandemoniumLanding extends LitElement {
          the source, since its code export reports only "bottom". The box ends
          31.8 above the foot so a taller window grows it and cover takes up
          the difference. */
-      .art{left:calc(-234 * var(--u));top:calc(180 * var(--u));bottom:calc(31.8 * var(--u));width:calc(1175.6 * var(--u))}
+      .art{right:auto;left:calc(-234 * var(--u));top:calc(180 * var(--u));bottom:calc(31.8 * var(--u));width:calc(1175.6 * var(--u))}
     }
   `;
 
