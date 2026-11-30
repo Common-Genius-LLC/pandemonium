@@ -1258,6 +1258,38 @@ decision live in `docs/FEATURE_ARCHITECTURE.md`. Build order and status:
     two neighbouring reference beats do not read as one run; and sound still
     has its own single colour per bar rather than bands.
 
+
+35. **The landing page is the Figma poster.** `components/landing/landing.js`
+    is rebuilt from the Figma file "Pandemonium Landing Page", section "Final
+    Landing Page V2" (node 68:3, the corrected version of 62:299), replacing
+    item 29's feature-list page: a
+    black header with the headline, the painting (Kandinsky, Composition VII,
+    public domain), and the PANDEMONIUM wordmark in a black footer. The design
+    draws three frames, Mobile 462, Tablets 712 and Desktop 1512, all 993 tall.
+    The headline and wordmark are the design's own vector art
+    (`src/assets/landing/*.svg`), not typeset text; the small frames set the
+    headline in Knockout, which the app does not carry, so those are Figma's
+    SVG exports of the two text blocks, stripped to the letterforms. The small
+    frames break the wordmark over two lines by setting it twice, offset, and
+    letting the frame edge crop it: PANDE / MONIUM on tablets, PANDEM / ONIUM on
+    mobile (the first version of the file read PANDEM / EMONIUM). Every measurement is the
+    Figma value times `--u` (one design pixel at the current width, `100cqw /
+    frame width`), so at a design width the page is the frame pixel for pixel
+    and between widths it scales as a poster; the painting takes whatever
+    height the two bands leave. Frame choice: under 600 is mobile, under 1100
+    AND portrait is tablet, everything else desktop (a landscape tablet scaled
+    the portrait frame's wordmark off the bottom). The painting is resized from
+    the 4096px original to 2560/1280 WebP; the mobile frame's crop (1175.6 x
+    781.2 at -234, 180) was measured against Figma's render, because the code
+    export only said "bottom". Colours are `--landing-bg/-ink/-pink` in
+    `tokens.css`, declared once and not re-declared for dark: a poster, like the
+    slideshow. **Departures from the file, on purpose**: the Tablets frame has
+    no buttons, so it borrows the mobile pair, top right of the header. Sign Up
+    opens the sign-in page on "Create account": `pandemonium-navigate` takes a
+    `state` that `#navigate` pushes into history, and `pandemonium-login` reads
+    `history.state.mode`. Verified against Figma's own exports of all three
+    frames in headless Chrome (desktop mean difference 8 of 255, all in the
+    painting's resampling and text anti-aliasing).
 ---
 
 ## Working context

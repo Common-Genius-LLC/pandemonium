@@ -76,7 +76,8 @@ export class PandemoniumLogin extends LitElement {
 
   constructor() {
     super();
-    this._mode = 'signin';
+    // The landing page's Sign Up arrives here through history state.
+    this._mode = history.state?.mode === 'register' ? 'register' : 'signin';
     this._busy = false;
     this._error = '';
   }

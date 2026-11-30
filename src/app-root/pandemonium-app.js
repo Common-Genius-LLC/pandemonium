@@ -168,7 +168,7 @@ export class PandemoniumApp extends LitElement {
       if (session.isAuthed() && isLoginPath(this._path)) this.#navigate('/', { replace: true });
       this.requestUpdate();
     });
-    this.addEventListener('pandemonium-navigate', (e) => this.#navigate(e.detail.path));
+    this.addEventListener('pandemonium-navigate', (e) => this.#navigate(e.detail.path, { state: e.detail.state }));
     this.addEventListener('pandemonium-sign-out', () => this.#signOut());
     window.addEventListener('popstate', this.#onPopState);
     // Disables the browser's native menu everywhere and offers the global
@@ -233,10 +233,12 @@ export class PandemoniumApp extends LitElement {
   // The address bar. The app is one page with two public addresses: / (the
   // landing page) and /login. Everything signed in happens at / as before. This
   // keeps the browser's Back button meaning what people expect on the way in.
-  #navigate(path, { replace = false } = {}) {
+  // `state` rides along in history (the landing page's Sign Up opens the
+  // sign-in page on "Create account" that way), so Back and Forward keep it.
+  #navigate(path, { replace = false, state = {} } = {}) {
     if (location.pathname !== path) {
-      if (replace) history.replaceState({}, '', path);
-      else history.pushState({}, '', path);
+      if (replace) history.replaceState(state, '', path);
+      else history.pushState(state, '', path);
     }
     this._path = path;
   }

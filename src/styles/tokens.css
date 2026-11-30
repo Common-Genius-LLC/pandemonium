@@ -150,6 +150,14 @@
   --sans:'Untitled Sans','Neue Haas Grotesk Text','Helvetica Neue',Helvetica,Arial,sans-serif;
   --mono:'Courier Prime','Courier New',Courier,monospace;
   --script:'Courier Prime Sans','Courier Prime','Courier New',monospace; /* screenplay editor */
+
+  /* The landing page is a poster (Figma "Pandemonium Landing Page", Final
+     Landing Page V2): black, white and the Pandemonium pink, the same in both
+     themes, so these are declared here once and deliberately not re-declared
+     under the dark theme. The pink is the wordmark's own fill. */
+  --landing-bg:#000000;
+  --landing-ink:#ffffff;
+  --landing-pink:#cf159e;
 }
 
 /* Midnight palette, for the hours this tool actually gets used in. Built for a

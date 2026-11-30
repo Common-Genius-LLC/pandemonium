@@ -3,376 +3,201 @@
 import { LitElement, html, css } from 'lit';
 import { dispatch } from '../../utils/events.js';
 import { LOGIN_PATH } from '../../app-root/gate.js';
-import '../ui/logo.js';
-import '../ui/button.js';
-import '../ui/project-card.js';
+import painting from '../../assets/landing/painting.webp';
+import painting1280 from '../../assets/landing/painting-1280.webp';
+import headlineDesktop from '../../assets/landing/headline-desktop.svg';
+import headlineTablet1 from '../../assets/landing/headline-tablet-1.svg';
+import headlineTablet2 from '../../assets/landing/headline-tablet-2.svg';
+import headlineMobile1 from '../../assets/landing/headline-mobile-1.svg';
+import headlineMobile2 from '../../assets/landing/headline-mobile-2.svg';
+import wordmarkDesktop from '../../assets/landing/wordmark-desktop.svg';
+import wordmarkTablet from '../../assets/landing/wordmark-tablet.svg';
+import wordmarkMobile from '../../assets/landing/wordmark-mobile.svg';
 
-// What someone sees who is not signed in. Its one job is to say what
-// Pandemonium is and get them to the sign-in page, so it lists what the app
-// really does and nothing it does not: every line below describes something
-// that ships (see CLAUDE.md), in plain words.
+// What someone sees who is not signed in: one screen, built from the Figma file
+// "Pandemonium Landing Page", section "Final Landing Page V2" (node 68:3, the
+// corrected one), which draws it at three widths: Mobile (462, node 62:150),
+// Tablets (712, node 46:2), Desktop (1512, node 62:84), each 993 tall.
 //
-// It is ordered by importance. The four things the product is (the script, the
-// boards, the references, the timeline) each get a full section with the detail
-// and a drawing; the idea that ties them together (linking) gets a band of its
-// own; the rest is a grid of smaller cards. The drawings are made of the app's
-// own tokens and carry no figures, so nothing here can misstate what the
-// product computes.
+// The small frames break the wordmark across two lines by setting it twice,
+// offset, with each frame's edge cropping it: PANDE / MONIUM on tablets,
+// PANDEM / ONIUM on mobile.
 //
-// Flat, muted, no borders, solid fills, all from the theme tokens, so it
-// follows light and dark like every other screen. Each feature carries one dot
-// in the colour the app itself uses for that idea (green for storyboards, pink
-// for references), so the page teaches the colours the editor will use.
+// A black band holding the headline, the painting (Kandinsky, Composition VII,
+// public domain), and a black band holding the PANDEMONIUM wordmark. The
+// headline and the wordmark are the design's own vector art, not typeset, so
+// they are exactly the letterforms drawn. The small frames set the headline in
+// Knockout, which the app does not carry, so those are Figma's own SVG exports
+// of the two text blocks (outlined), at the size Figma exported them.
 //
-// Every "Get Started" goes to the sign-in page through `pandemonium-navigate`;
-// the shell owns the address bar (see pandemonium-app.js).
-
-// The four things the product is. `visual` names the drawing in #visual().
-const PILLARS = [
-  {
-    tag: 'Script', color: '--link', visual: 'script',
-    title: 'A Fountain editor that never rewrites you',
-    lede: 'Write the screenplay in plain Fountain, in an editor that treats the format as sacred. What you type is what is saved, and what you open is what you wrote.',
-    points: [
-      'Scene headings, dialogue, centered text, notes, boneyard, sections and title pages all come back exactly as typed.',
-      'See real pages: A4 or Letter on the standard 12pt Courier grid, with printed page numbers and a minimap.',
-      'Keep many drafts and promote one to final. Import a .fountain file as a new draft whenever you need to.',
-      'A focus mode for when all you want to do is write.',
-    ],
-  },
-  {
-    tag: 'Storyboards', color: '--board-strong', visual: 'boards',
-    title: 'Frames attached to the lines they draw',
-    lede: 'Select any words in the script and link a storyboard to them. Each storyboard holds a final frame and a reference frame, so the shot you have drawn and the inspiration behind it sit side by side.',
-    points: [
-      'As many storyboards as a scene needs, in the order you set. Leave one blank to claim a beat you have not drawn yet.',
-      'Drop images or video into a board, onto a slide while it plays, or straight onto the timeline.',
-      'Preview plays the boards as a slideshow with the script along the bottom. Script that sits between two boards plays too, and you can drag to resize the picture and the text.',
-      'Record your pacing as you click through, and the running time becomes a measurement instead of a guess.',
-    ],
-  },
-  {
-    tag: 'References', color: '--res', visual: 'refs',
-    title: 'Back every claim with a source',
-    lede: 'Keep the research beside the script it supports. Notes, links, images, video, audio and PDFs live in one place, and each can be tied to the exact lines it backs.',
-    points: [
-      'Paste a link and it unfolds into a rich preview with a title, a description and an image. Files open right in the panel.',
-      'File sources in folders, group them by label and colour them like sticky notes.',
-      'Highlight a passage inside a reference and link it to a script line. Click either end to see the other.',
-      'Filter to the sources that back nothing yet, so nothing sits unused.',
-    ],
-  },
-  {
-    tag: 'Timeline', color: '--ok', visual: 'timeline',
-    title: 'A timeline that tells the truth',
-    lede: 'Above everything sits one honest picture of how finished the film really is, worked out from the final draft alone.',
-    points: [
-      'How much of the script is storyboarded, how much is backed by references, and the estimated running time.',
-      'Only real work counts. A blank storyboard or a reference frame is a claim on a beat, not a drawn shot, so it never raises the number.',
-      'Where you have recorded pacing, the length is measured and marked as measured.',
-      'If a number cannot be worked out reliably, it shows as unknown. It is never invented.',
-    ],
-  },
-];
-
-// The idea underneath the four: every link marks the words it belongs to.
-const LINKS = [
-  ['--board-strong', 'Storyboard', 'Words with a frame attached turn green.', 'pours coffee'],
-  ['--res', 'Reference', 'Words backed by a source turn pink.', 'the old lighthouse'],
-  ['--act', 'Comment', 'Words with a note for the writer turn amber.', 'too long?'],
-];
-
-// Everything else, smaller: [tag, dot colour token, title, body]
-const MORE = [
-  ['Search', '--link', 'Find anything, fast',
-    'One search across scripts, storyboards, references and notes, one keystroke away: Cmd or Ctrl K from anywhere in a project.'],
-  ['Workspace', '--sound', 'Arrange it your way',
-    'Split, merge and drag panes into any arrangement, each showing the script, the storyboards, the references or the timeline. The layout is saved with the project.'],
-  ['Together', '--res', 'Work with other people',
-    'Share a project with collaborators as viewers or editors, or send a read-only link to the final draft and its boards. When two people edit at once, their changes are merged instead of one overwriting the other.'],
-  ['Anywhere', '--ok', 'Open it on any device',
-    'Projects live in your account and are saved as you work, so they are there on whichever machine you sit down at.'],
-  ['Export', '--board-strong', 'Take your work with you',
-    'Export the script or the storyboards as a PDF, download a .fountain file, or save the whole project as a file of your own.'],
-  ['Themes', '--ui', 'Light for the day, dark for the night',
-    'A midnight palette built for dark rooms, or let it follow your system.'],
-];
+// Every measurement below is the Figma value in that frame's pixels, times
+// --u, which is one design pixel at the current width (100cqw / frame width).
+// At the design width the page is pixel for pixel the frame; between widths it
+// scales as a poster would. The painting fills whatever height is left between
+// the two bands, so the page always fills the window.
+//
+// The Tablets frame draws no buttons. Without them a tablet visitor could not
+// sign in at all, so they sit top right in the header, where that layout has
+// empty black, at the mobile frame's button size.
+//
+// Sign Up and Login both go to the sign-in page; Sign Up opens it on "Create
+// account" (the mode rides in history state, see pandemonium-app.js).
 
 export class PandemoniumLanding extends LitElement {
   static styles = css`
-    /* A page to read, not a tool: its text is selectable, unlike the app's
+    /* A page, not the tool: its words are selectable, unlike the app's
        interface (global.css makes everything under <pandemonium-app> not). */
     :host{
-      position:fixed;inset:0;z-index:60;overflow:auto;
-      background:var(--bg);color:var(--ink);font-family:var(--sans);
-      scroll-behavior:smooth;-webkit-user-select:text;user-select:text;
+      position:fixed;inset:0;z-index:60;overflow-y:auto;overflow-x:hidden;
+      background:var(--landing-bg);color:var(--landing-ink);font-family:var(--sans);
+      -webkit-user-select:text;user-select:text;
+      container-type:inline-size;
     }
-    @media (prefers-reduced-motion:reduce){:host{scroll-behavior:auto}}
-    .wrap{width:min(1120px,100% - 48px);margin:0 auto}
-
-    /* One backdrop for the top of the page, the same wash the home screen uses,
-       so signing in does not change the room. */
-    .top-band{background:linear-gradient(180deg,var(--scrim-a) 0%,var(--scrim-b) 100%)}
-
-    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0}
-    pd-logo{font-size:22px;color:var(--res)}
-    nav{display:flex;align-items:center;gap:8px}
-    .link{
-      font-family:var(--sans);font-size:13px;font-weight:500;color:var(--ui);background:none;border:0;
-      padding:6px 12px;border-radius:20px;cursor:pointer;
-      transition:background var(--dur-1) var(--ease-out);
-    }
-    .link:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
-    /* On a phone the header keeps only the one action: Get Started leads to the
-       sign-in page, which is also where someone returning signs in. */
-    @media (max-width:560px){
-      .link{display:none}
-      pd-logo{font-size:17px}
-    }
-
-    .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:center;gap:48px;padding:64px 0 96px}
-    h1{font-size:clamp(38px,6vw,68px);line-height:1.02;letter-spacing:-.025em;font-weight:600;margin:0 0 22px}
-    .lede{font-size:clamp(16px,1.6vw,19px);line-height:1.55;color:var(--ui);max-width:34em;margin:0 0 32px}
-    .cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-    .fine{font-size:12px;color:var(--mut);margin-top:18px;max-width:36em;line-height:1.5}
-    /* The clapperboard is the product's own mark; here it claps once on arrival.
-       Inert: it is an illustration, not a control. */
-    .art{display:flex;justify-content:center}
-    .art pd-project-card{filter:drop-shadow(0 10px 22px rgba(0,0,0,.16))}
-    @media (max-width:860px){
-      .hero{grid-template-columns:minmax(0,1fr);padding:32px 0 56px;gap:36px}
-      .art{order:-1}
-    }
-
-    /* Sections alternate between the page and a tinted band, so the page has a
-       rhythm and each feature has its own room. */
-    section{padding:88px 0}
-    section.alt{background:var(--panel)}
-    h2{font-size:clamp(26px,3.6vw,40px);line-height:1.1;letter-spacing:-.02em;font-weight:600;margin:0 0 14px}
-    .sub{font-size:16px;line-height:1.55;color:var(--ui);max-width:38em;margin:0 0 44px}
-    .tag{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin-bottom:16px}
-    .dot{width:10px;height:10px;border-radius:50%;flex:none}
-
-    /* A pillar: the words on one side, a drawing on the other, and the drawing
-       swaps sides down the page. */
-    .pillar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:64px}
-    .pillar.flip .vis{order:-1}
-    .pillar h2{font-size:clamp(28px,3.8vw,44px)}
-    .pillar .lede{font-size:17px;margin-bottom:26px}
-    ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
-    li{position:relative;padding-left:22px;font-size:15px;line-height:1.55;color:var(--ink)}
-    li::before{content:"";position:absolute;left:0;top:.5em;width:8px;height:8px;border-radius:50%;background:var(--c)}
-    @media (max-width:860px){
-      section{padding:56px 0}
-      .pillar{grid-template-columns:minmax(0,1fr);gap:36px}
-      .pillar.flip .vis{order:0}
-    }
-
-    /* The drawings. On a plain section the frame is the tint; on a tinted one it
-       is the page colour, so it is always the odd one out. */
-    .vis{background:var(--panel);border-radius:20px;padding:32px;display:flex;align-items:center;justify-content:center;min-height:340px;box-sizing:border-box}
-    section.alt .vis{background:var(--bg)}
-
-    /* Script: a page, with words linked. The link colours are the editor's,
-       mixed toward the ink so they stay legible in both themes. */
     .page{
-      width:min(100%,340px);box-sizing:border-box;padding:26px 30px 30px;position:relative;
-      background:var(--field);border-radius:6px;box-shadow:0 8px 28px rgba(0,0,0,.12);
-      font-family:var(--script);font-size:13px;line-height:1.55;color:var(--ink);
+      --w:1512;--u:calc(100cqw / var(--w));
+      position:relative;overflow:hidden;min-height:100%;
+      display:grid;grid-template-rows:auto minmax(calc(200 * var(--u)),1fr) auto;
     }
-    .page .pn{position:absolute;top:10px;right:16px;font-size:11px;color:var(--mut)}
-    .page .sl{font-weight:700;text-transform:uppercase}
-    .page .act{margin-top:.8em}
-    .page .cue{margin-top:1em;text-align:center;font-weight:700}
-    .page .par{text-align:center;color:var(--mut)}
-    .page .dlg{max-width:66%;margin:0 auto}
-    .g{color:color-mix(in srgb,var(--board-strong) 70%,var(--ink))}
-    .p{color:color-mix(in srgb,var(--res) 78%,var(--ink))}
-    .a{color:color-mix(in srgb,var(--act) 55%,var(--ink))}
+    .layout{display:none}
 
-    /* Storyboards: a strip of frames, one blank. Frames use the app's 12.36px
-       radius, and the tints are the storyboard colours. */
-    .strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;width:100%}
-    .frame{margin:0;min-width:0}
-    .shot{aspect-ratio:16/9;border-radius:12.36px;position:relative;overflow:hidden;background:var(--ph)}
-    .shot.fin{background:color-mix(in srgb,var(--board-strong) 42%,var(--bg))}
-    .shot.ref{background:color-mix(in srgb,var(--board-ref) 42%,var(--bg))}
-    .shot.fin::before,.shot.ref::before{content:"";position:absolute;left:16%;bottom:0;width:24%;height:60%;border-radius:45% 45% 0 0;background:color-mix(in srgb,var(--ink) 20%,transparent)}
-    .shot.fin::after,.shot.ref::after{content:"";position:absolute;right:16%;top:16%;width:15%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--bg) 70%,transparent)}
-    .pill{position:absolute;left:8px;top:8px;font-style:normal;font-size:9px;font-weight:600;letter-spacing:.04em;padding:3px 8px;border-radius:20px;background:var(--overlay);color:var(--overlay-ink);z-index:1}
-    figcaption{margin-top:9px;font-family:var(--script);font-size:11px;line-height:1.4;color:var(--ui)}
+    /* The painting is the frame's background, sized exactly as the design
+       sizes it, and the two black bands sit over it. */
+    .art{position:absolute;left:0;top:calc(-12 * var(--u));bottom:0;width:calc(1512 * var(--u));z-index:0}
+    .art img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
 
-    /* References: sticky notes in the note colours, stacked. */
-    .notes{display:flex;flex-direction:column;gap:12px;width:min(100%,340px)}
-    .note{border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
-    .note b{font-size:14px;font-weight:600}
-    .note span{font-size:12px;color:color-mix(in srgb,var(--ink) 60%,transparent)}
-    .note.n1{background:var(--note-yellow)}
-    .note.n2{background:var(--note-pink);margin-left:28px}
-    .note.n3{background:var(--note-blue);margin-left:10px}
+    header,footer{position:relative;z-index:1;background:var(--landing-bg);overflow:hidden}
+    header{height:calc(365 * var(--u))}
+    footer{height:calc(203 * var(--u))}
+    .middle{position:relative;z-index:1}
+    header img,footer img{position:absolute;display:block;max-width:none}
+    h1{margin:0}
 
-    /* Timeline: segmented tracks, filled in the colours the real timeline uses,
-       and one row that says it does not know. No figures anywhere. */
-    .tl{width:100%;display:flex;flex-direction:column;gap:18px}
-    .tl .row{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:14px;font-size:12px;font-weight:500;color:var(--ui)}
-    .track{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
-    .blk{height:20px;border-radius:7.64px;background:linear-gradient(90deg,var(--fill,var(--ph)) var(--f,0%),var(--ph) var(--f,0%))}
-    .tl .unk{margin-top:4px;align-self:flex-start;padding:7px 14px;border-radius:20px;background:var(--panel);font-size:12px;color:var(--ui)}
-    section.alt .tl .unk{background:var(--ph)}
-    .tl .unk b{font-weight:600;color:var(--ink)}
+    .cta{position:absolute;display:flex;align-items:center}
+    .cta button{
+      display:flex;align-items:center;justify-content:center;flex:none;
+      border:0;margin:0;padding:0;cursor:pointer;overflow:hidden;
+      font:500 calc(26 * var(--u))/calc(32 * var(--u)) var(--sans);
+      white-space:nowrap;
+    }
+    .cta span{text-box:trim-both cap alphabetic}
+    .cta .signup{background:var(--landing-pink);color:var(--landing-ink)}
+    .cta .login{background:var(--landing-ink);color:var(--landing-bg)}
+    .cta button:hover{filter:brightness(1.12)}
+    .cta .login:hover{filter:brightness(.9)}
+    .cta button:focus-visible{outline:2px solid var(--landing-ink);outline-offset:3px}
+    .cta .login:focus-visible{outline-color:var(--landing-pink)}
 
-    /* Linking: the idea that ties them together. */
-    .links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:28px}
-    .lk{background:var(--panel);border-radius:20px;padding:26px 26px 28px}
-    .lk .sample{font-family:var(--script);font-size:17px;margin-bottom:12px}
-    .lk .sample span{padding:1px 2px;border-radius:3px;background:color-mix(in srgb,var(--c) 26%,transparent)}
-    .lk h3{font-size:16px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
-    .lk p{font-size:14px;line-height:1.55;color:var(--ui);margin:0}
-    .note-line{font-size:15px;line-height:1.6;color:var(--ui);max-width:44em;margin:0}
-    @media (max-width:860px){.links{grid-template-columns:minmax(0,1fr)}}
+    /* ---------- Desktop, Figma 62:364 (1512 x 993) ---------- */
+    .desktop{display:contents}
+    .desktop .headline{left:calc(18.441 * var(--u));top:calc(27.912 * var(--u));width:calc(1218.222 * var(--u));height:calc(103.645 * var(--u))}
+    .desktop .cta{left:calc(1166 * var(--u));top:calc(272.5 * var(--u));gap:calc(16 * var(--u))}
+    .desktop .cta button{height:calc(47 * var(--u));border-radius:calc(37 * var(--u))}
+    .desktop .cta .signup{width:calc(144 * var(--u))}
+    .desktop .cta .login{width:calc(142 * var(--u))}
+    .desktop .wordmark{left:calc(408.003 * var(--u));top:calc(101.5 * var(--u));width:calc(1076.982 * var(--u));height:calc(83.455 * var(--u))}
 
-    /* The rest, smaller. */
-    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
-    .card{background:var(--bg);border-radius:20px;padding:24px 24px 26px}
-    h3{font-size:18px;line-height:1.25;letter-spacing:-.01em;font-weight:600;margin:0 0 10px}
-    .card p{font-size:14px;line-height:1.6;color:var(--ui);margin:0}
+    /* ---------- Tablets, Figma 46:2 (712 x 993) ---------- */
+    .tablet header{height:calc(391 * var(--u))}
+    .tablet .hl1{left:calc(18.491 * var(--u));top:calc(17.5 * var(--u));width:calc(403 * var(--u));height:calc(176 * var(--u))}
+    .tablet .hl2{left:calc(164 * var(--u));top:calc(193.5 * var(--u));width:calc(537 * var(--u));height:calc(167 * var(--u))}
+    .tablet .cta{right:calc(22 * var(--u));top:calc(27.5 * var(--u))}
+    .tablet .wm1{left:calc(205.964 * var(--u));top:calc(12.571 * var(--u))}
+    .tablet .wm2{left:calc(-511.808 * var(--u));top:calc(107.071 * var(--u))}
+    .tablet .wordmark{width:calc(1147.625 * var(--u));height:calc(88.929 * var(--u))}
 
-    .last{text-align:center}
-    .last .sub{margin-left:auto;margin-right:auto;margin-bottom:30px}
-    footer{padding:0 0 36px;text-align:center;font-size:13px;color:var(--ink)}
-    footer i{font-style:italic}
+    /* ---------- Mobile, Figma 62:150 (462 x 993) ---------- */
+    .mobile header{height:calc(349 * var(--u))}
+    .mobile .hl1{left:calc(18.491 * var(--u));top:calc(17.5 * var(--u));width:calc(252 * var(--u));height:calc(75 * var(--u))}
+    .mobile .hl2{left:calc(109.502 * var(--u));top:calc(114 * var(--u));width:calc(337 * var(--u));height:calc(114 * var(--u))}
+    .mobile .cta{left:calc(109 * var(--u));top:calc(258 * var(--u))}
+    .mobile .wm1{left:calc(62.262 * var(--u));top:calc(38.065 * var(--u))}
+    .mobile .wm2{left:calc(-400.249 * var(--u));top:calc(112.343 * var(--u))}
+    .mobile .wordmark{width:calc(712.954 * var(--u));height:calc(55.246 * var(--u))}
+
+    /* The mobile button set, also used on tablets. */
+    .small .cta{gap:calc(10.346 * var(--u))}
+    .small .cta button{
+      height:calc(40.521 * var(--u));border-radius:calc(31.899 * var(--u));
+      font-size:calc(22.416 * var(--u));line-height:calc(27.589 * var(--u));
+    }
+    .small .cta .login{width:calc(122.424 * var(--u))}
+    .small .cta .signup{width:calc(124.149 * var(--u));height:calc(40.14 * var(--u))}
+
+    /* Which frame: the host is the viewport, so plain media queries. The
+       tablet frame is drawn portrait; a landscape window under 1100 (a tablet
+       on its side, a small laptop) takes the desktop frame, which is the
+       shape it suits, rather than scaling a portrait poster off the bottom. */
+    @media (max-width:1099.98px) and (max-aspect-ratio:1/1){
+      .page{--w:712}
+      .desktop{display:none}
+      .tablet{display:contents}
+      /* The tablet frame shows the left 712 of the painting at its desktop
+         size (Figma crops it to a 718.8 box, measured to the same picture). */
+      .art{top:calc(-11.5 * var(--u))}
+    }
+    @media (max-width:599.98px){
+      .page{--w:462}
+      .desktop,.tablet{display:none}
+      .mobile{display:contents}
+      /* The mobile frame crops the painting by hand: drawn 1175.6 x 781.2 at
+         (-234, 180). Measured by matching Figma's render of the fill against
+         the source, since its code export reports only "bottom". The box ends
+         31.8 above the foot so a taller window grows it and cover takes up
+         the difference. */
+      .art{left:calc(-234 * var(--u));top:calc(180 * var(--u));bottom:calc(31.8 * var(--u));width:calc(1175.6 * var(--u))}
+    }
   `;
 
-  #start() {
-    dispatch(this, 'pandemonium-navigate', { path: LOGIN_PATH });
+  #go(mode) {
+    dispatch(this, 'pandemonium-navigate', { path: LOGIN_PATH, state: { mode } });
   }
 
-  #seeFeatures() {
-    const el = this.renderRoot.getElementById('features');
-    if (el) el.scrollIntoView({ block: 'start' });
-  }
-
-  // The drawing beside each pillar. Shapes and words only, no figures.
-  #visual(kind) {
-    if (kind === 'script') {
-      return html`<div class="page" aria-hidden="true">
-        <div class="pn">1.</div>
-        <div class="sl">Int. Kitchen - Day</div>
-        <div class="act">Ana <span class="g">pours coffee</span> and watches the rain on the window.</div>
-        <div class="cue">Ana</div>
-        <div class="par">(quietly)</div>
-        <div class="dlg">It <span class="p">never whistles</span> when I <span class="a">watch it</span>.</div>
-      </div>`;
-    }
-    if (kind === 'boards') {
-      return html`<div class="strip" aria-hidden="true">
-        <figure class="frame"><div class="shot fin"><i class="pill">Final</i></div><figcaption>Ana pours coffee.</figcaption></figure>
-        <figure class="frame"><div class="shot ref"><i class="pill">Reference</i></div><figcaption>She watches the rain.</figcaption></figure>
-        <figure class="frame"><div class="shot"></div><figcaption>The kettle whistles.</figcaption></figure>
-        <figure class="frame"><div class="shot fin"><i class="pill">Final</i></div><figcaption>Rain falls on the road.</figcaption></figure>
-      </div>`;
-    }
-    if (kind === 'refs') {
-      return html`<div class="notes" aria-hidden="true">
-        <div class="note n1"><b>Location notes</b><span>Note, linked to the script</span></div>
-        <div class="note n2"><b>Costume reference</b><span>Image</span></div>
-        <div class="note n3"><b>Lighting study</b><span>Link, with a preview</span></div>
-      </div>`;
-    }
-    const track = (fills, colour) => html`<div class="track">${fills.map((f) => html`<i class="blk" style="--f:${f}%;--fill:var(${colour})"></i>`)}</div>`;
-    return html`<div class="tl" aria-hidden="true">
-      <div class="row"><span>Storyboarded</span>${track([100, 100, 55, 0, 0, 100, 0, 0], '--board-strong')}</div>
-      <div class="row"><span>Sourced</span>${track([100, 0, 100, 0, 40, 0, 0, 0], '--res')}</div>
-      <div class="unk"><b>Running time:</b> unknown until it can be worked out</div>
-    </div>`;
+  #cta(order, size) {
+    const signup = html`<button class="signup" @click=${() => this.#go('register')}><span>Sign Up</span></button>`;
+    const login = html`<button class="login" @click=${() => this.#go('signin')}><span>Login</span></button>`;
+    return html`<nav class="cta ${size}" aria-label="Account">${order === 'login-first' ? [login, signup] : [signup, login]}</nav>`;
   }
 
   render() {
+    // The wordmark is set twice in the small layouts, broken across two lines;
+    // the second copy is decoration, as is the second half of the headline,
+    // whose words the first image's alt already says.
+    const HL = "Production is hell, and it's open for public beta";
+    const wm = (cls, src, alt = '') => html`<img class="wordmark ${cls}" src=${src} alt=${alt}>`;
+    const hl = (a, b) => html`<h1><img class="hl1" src=${a} alt=${HL}><img class="hl2" src=${b} alt=""></h1>`;
     return html`
-      <div class="top-band">
-        <div class="wrap">
-          <header>
-            <pd-logo></pd-logo>
-            <nav aria-label="Main">
-              <button class="link feat" @click=${() => this.#seeFeatures()}>Features</button>
-              <button class="link" @click=${() => this.#start()}>Sign in</button>
-              <pd-button variant="pink" @click=${() => this.#start()}>Get Started</pd-button>
-            </nav>
-          </header>
+      <div class="page">
+        <div class="art" aria-hidden="true">
+          <img src=${painting} srcset="${painting1280} 1280w, ${painting} 2560w" sizes="(max-width: 1099px) 1600px, 100vw" alt="">
+        </div>
 
-          <div class="hero">
-            <div>
-              <h1>Write it. Board it. Source it.</h1>
-              <p class="lede">Pandemonium keeps your script, your storyboards and your research together, so every frame and every claim points back to the exact line it belongs to.</p>
-              <div class="cta">
-                <pd-button variant="pink" size="lg" @click=${() => this.#start()}>Get Started</pd-button>
-                <pd-button size="lg" @click=${() => this.#seeFeatures()}>See what is inside</pd-button>
-              </div>
-              <div class="fine">Your script stays in Fountain, the plain-text screenplay format that every screenwriting tool understands.</div>
-            </div>
-            <div class="art" aria-hidden="true">
-              <pd-project-card inert compact .scale=${1.05} .projectName=${'Your Project'}></pd-project-card>
-            </div>
-          </div>
+        <div class="layout desktop">
+          <header>
+            <h1><img class="headline" src=${headlineDesktop} alt=${HL}></h1>
+            ${this.#cta('signup-first')}
+          </header>
+          <div class="middle"></div>
+          <footer><img class="wordmark" src=${wordmarkDesktop} alt="Pandemonium"></footer>
+        </div>
+
+        <div class="layout tablet small">
+          <header>
+            ${hl(headlineTablet1, headlineTablet2)}
+            ${this.#cta('login-first')}
+          </header>
+          <div class="middle"></div>
+          <footer>${wm('wm1', wordmarkTablet, 'Pandemonium')}${wm('wm2', wordmarkTablet)}</footer>
+        </div>
+
+        <div class="layout mobile small">
+          <header>
+            ${hl(headlineMobile1, headlineMobile2)}
+            ${this.#cta('login-first')}
+          </header>
+          <div class="middle"></div>
+          <footer>${wm('wm1', wordmarkMobile, 'Pandemonium')}${wm('wm2', wordmarkMobile)}</footer>
         </div>
       </div>
-
-      ${PILLARS.map((p, i) => html`
-        <section class=${i % 2 ? 'alt' : ''} id=${i === 0 ? 'features' : ''}>
-          <div class="wrap pillar ${i % 2 ? 'flip' : ''}" style="--c:var(${p.color})">
-            <div>
-              <div class="tag"><span class="dot" style="background:var(${p.color})"></span>${p.tag}</div>
-              <h2>${p.title}</h2>
-              <p class="lede">${p.lede}</p>
-              <ul>${p.points.map((t) => html`<li>${t}</li>`)}</ul>
-            </div>
-            <div class="vis">${this.#visual(p.visual)}</div>
-          </div>
-        </section>
-      `)}
-
-      <section>
-        <div class="wrap">
-          <h2>Everything is linked to the line</h2>
-          <p class="sub">Every storyboard, reference and comment is attached to the exact words it belongs to, and the words show it.</p>
-          <div class="links">
-            ${LINKS.map(([color, name, text, sample]) => html`
-              <div class="lk" style="--c:var(${color})">
-                <div class="sample"><span>${sample}</span></div>
-                <h3><i class="dot" style="background:var(${color})"></i>${name}</h3>
-                <p>${text}</p>
-              </div>
-            `)}
-          </div>
-          <p class="note-line">Where a line carries more than one, the colours blend. Click the words and everything attached to that line opens in one place.</p>
-        </div>
-      </section>
-
-      <section class="alt">
-        <div class="wrap">
-          <h2>And everything around it</h2>
-          <p class="sub">The rest of what keeps a project moving, from finding things to sharing them.</p>
-          <div class="grid">
-            ${MORE.map(([tag, color, title, body]) => html`
-              <div class="card">
-                <div class="tag"><span class="dot" style="background:var(${color})"></span>${tag}</div>
-                <h3>${title}</h3>
-                <p>${body}</p>
-              </div>
-            `)}
-          </div>
-        </div>
-      </section>
-
-      <section class="last">
-        <div class="wrap">
-          <h2>Start your first project</h2>
-          <p class="sub">Create an account, then write, board and source it in one place.</p>
-          <pd-button variant="pink" size="lg" @click=${() => this.#start()}>Get Started</pd-button>
-        </div>
-      </section>
-
-      <footer>A Project by <i>Common Genius</i></footer>
     `;
   }
 }
